@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stack Judge</title>
+<meta name="description" content="Magic: The Gathering rules helper. Build the stack, describe the board, and get a step-by-step ruling with Comprehensive Rules citations.">
+<meta name="theme-color" content="#4a1325">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Stack Judge">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121016);--ink:light-dark(#17131a,#efeaf0);--mute:light-dark(#5d5560,#a59ca8);
+--band:#4a1325;--bandink:#fbeff2;--card:light-dark(#f6f2f4,#1d1a22);--card2:light-dark(#ece4e8,#28222e);
+--line:light-dark(#ddd3d8,#352e3a);--acc:light-dark(#2557e8,#6f97ff);--warn:light-dark(#a3361b,#ff8a66);
+--tabh:64px;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+@media(prefers-color-scheme:dark){:root{--band:#2e0d19}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;overscroll-behavior:none}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+
+/* top bar */
+.top{background:var(--band);color:var(--bandink);padding:calc(var(--st) + 10px) max(16px,var(--sr)) 12px max(16px,var(--sl));display:flex;align-items:center;gap:12px}
+.top h1{font-size:30px}
+.top .sub{font-size:13px;opacity:.8;margin-left:auto;text-align:right}
+
+/* views */
+.views{position:relative;overflow:hidden}
+.view{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:18px max(16px,var(--sr)) 28px max(16px,var(--sl));display:none}
+.view.on{display:block;animation:fade .18s ease-out}
+@keyframes fade{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.view.on{animation:none}}
+.wrap{max-width:720px;margin:0 auto}
+.view h2{font-size:32px;margin-bottom:6px}
+.lead{color:var(--mute);margin:0 0 14px;font-size:15px}
+
+/* bottom tabs */
+nav.tabs{background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 var(--sr) var(--sb) var(--sl)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:var(--tabh);color:var(--mute);text-decoration:none;font-size:12px;font-weight:600;position:relative}
+nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs a[aria-current=page]{color:var(--acc)}
+nav.tabs a[aria-current=page]::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--acc)}
+.badge{position:absolute;top:8px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:var(--band);color:#fff;font-size:11px;display:grid;place-items:center;padding:0 5px}
+.badge:empty{display:none}
+
+/* controls */
+label{display:block;}
+label:not(.btn){font-size:14px;font-weight:600;margin:14px 0 5px}
+input,select,textarea{font-size:16px;width:100%;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-height:46px}
+textarea{resize:vertical;min-height:80px}
+button,.btn{font-weight:600;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:9px 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-size:16px}
+button.go,.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+button.wide{width:100%}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.small{font-size:13px;color:var(--mute)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin:0 calc(-1 * max(16px,var(--sl))) 14px;padding-left:max(16px,var(--sl));padding-right:16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:38px;border-radius:99px;font-size:14px;padding:6px 14px;font-weight:500}
+
+/* stack pile */
+.table{background:var(--band);border-radius:18px;padding:14px;color:var(--bandink)}
+.table .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:14px}
+.pile{list-style:none;margin:0;padding:0}
+.pile li{background:var(--card);color:var(--ink);border-radius:13px;padding:12px 14px;border:1px solid #0003;box-shadow:0 6px 14px #0004;position:relative}
+.pile li+li{margin-top:-4px}
+.pile li.opp{background:var(--card2)}
+.pile .t{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.pile b{font-size:17px}
+.pile .k{font-size:13px;color:var(--mute)}
+.pile .o{font-size:14px;margin-top:3px;white-space:pre-wrap}
+.pile .n{margin-left:auto;font-size:13px;font-weight:600;color:var(--acc)}
+.pile .ctl{display:flex;gap:6px;margin-top:8px}
+.pile .ctl button{min-height:38px;padding:4px 10px;font-size:14px;flex:1}
+.empty{border:2px dashed #fff6;border-radius:13px;padding:26px 16px;text-align:center;font-size:15px}
+.base{text-align:center;font-size:13px;opacity:.8;margin-top:10px}
+.act{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
+
+/* sheet */
+.scrim{position:fixed;inset:0;background:#0007;z-index:20;display:none}
+.scrim.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:20px 20px 0 0;max-height:92%;overflow-y:auto;padding:8px max(16px,var(--sr)) calc(var(--sb) + 18px) max(16px,var(--sl));transform:translateY(105%);transition:transform .22s ease-out;box-shadow:0 -10px 30px #0005}
+.sheet.on{transform:none}
+@media(prefers-reduced-motion:reduce){.sheet{transition:none}}
+.sheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+.sheet .in{max-width:640px;margin:0 auto}
+.sheet h2{font-size:28px}
+
+/* ruling */
+.keycard{background:var(--card);border-radius:14px;padding:14px;margin-bottom:14px}
+.keycard h3{font-size:22px;margin-bottom:4px}
+.sumry{background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:6px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.sumry a{color:var(--acc);font-weight:600;text-decoration:none;flex:none}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.thumbs figure{margin:0;position:relative}
+.thumbs img{width:68px;height:68px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}
+.thumbs button{position:absolute;top:-8px;right:-8px;min-height:26px;width:26px;padding:0;border-radius:50%;font-size:14px}
+.out{margin-top:22px;border-top:3px solid var(--ink);padding-top:16px}
+.verdict{font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(26px,6vw,34px);line-height:1.12;font-weight:700;margin:8px 0 0}
+.chip{display:inline-block;font-size:13px;font-weight:600;border-radius:99px;padding:3px 10px;background:var(--card2)}
+.chip.high{background:var(--acc);color:#fff}.chip.low{background:var(--warn);color:#fff}
+ol.steps{list-style:none;margin:18px 0;padding:0;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:0 0 16px 44px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--band);color:var(--bandink);display:grid;place-items:center;font-weight:600;font-size:14px}
+ol.steps li::after{content:"";position:absolute;left:14px;top:32px;bottom:2px;width:2px;background:var(--line)}
+ol.steps li:last-child::after{display:none}
+ol.steps h3{font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.3}
+ol.steps p{margin:2px 0 0}
+.cr{font-size:13px;color:var(--acc);font-weight:600}
+.box{background:var(--card);border-radius:14px;padding:12px 14px;margin-top:12px}
+.box h3{font-size:22px;margin-bottom:6px}
+.box ul{margin:0;padding-left:20px}
+.err{color:var(--warn);font-weight:600}
+.wait{display:flex;gap:10px;align-items:center;padding:18px 0}
+.spin{width:20px;height:20px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r 1s linear infinite;flex:none}
+@keyframes r{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+
+/* history */
+.hist{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.hist button{width:100%;text-align:left;font-weight:500;flex-direction:column;align-items:flex-start;padding:12px 14px}
+.blank{text-align:center;color:var(--mute);padding:40px 10px}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:calc(var(--tabh) + var(--sb) + 14px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;font-weight:600;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.toast button{pointer-events:auto;min-height:30px;padding:2px 10px;margin-left:8px;background:transparent;color:inherit;border-color:currentColor;font-size:14px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1>Stack Judge</h1>
+    <span class="sub" id="topsub">Rules helper</span>
+  </header>
+
+  <div class="views">
+    <!-- STACK -->
+    <section class="view" id="v-stack" aria-labelledby="h-stack">
+      <div class="wrap">
+        <h2 id="h-stack">The stack</h2>
+        <p class="lead">Add spells and abilities in the order they were cast. The top one resolves first.</p>
+        <div class="chips" id="presets" aria-label="Example scenarios"></div>
+        <div class="table">
+          <div class="hd"><span id="cnt">Empty</span><button type="button" id="clear" style="min-height:34px;padding:2px 12px;font-size:14px;background:transparent;color:inherit;border-color:#fff6">Clear</button></div>
+          <ol class="pile" id="pile"></ol>
+          <div class="base">Bottom of the stack</div>
+        </div>
+        <div class="act">
+          <button type="button" id="add">Add to stack</button>
+          <button type="button" class="go" id="toask">Ask about it</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ASK -->
+    <section class="view" id="v-ask" aria-labelledby="h-ask">
+      <div class="wrap">
+        <h2 id="h-ask">Get a ruling</h2>
+        <div class="keycard" id="needkey" hidden>
+          <h3>One-time setup</h3>
+          <p style="margin:0 0 10px">Rulings use your own Claude API key. Add it once in Settings and it stays on this phone.</p>
+          <a class="btn go" href="#settings">Open Settings</a>
+        </div>
+        <div class="sumry"><span id="stacksum">Stack is empty</span><a href="#stack">Edit stack</a></div>
+        <form id="qf">
+          <label for="ctx">Board and game state</label>
+          <textarea id="ctx" rows="3" placeholder="Permanents in play, life totals, phase, counters…"></textarea>
+          <label for="q">Your question</label>
+          <textarea id="q" rows="2" placeholder="What happens when everything resolves?"></textarea>
+          <label for="img" class="btn" style="margin-top:14px;width:100%">Add card photos <span class="small">(optional, up to 4)</span></label>
+          <input id="img" type="file" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+          <div class="thumbs" id="thumbs"></div>
+          <button class="go wide" id="ask" type="submit" style="margin-top:16px">Get ruling</button>
+          <p class="small" id="note" style="margin:10px 0 0">Rulings come from Claude and can be wrong. For competitive play, confirm with a judge.</p>
+        </form>
+        <div id="out" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="view" id="v-history" aria-labelledby="h-hist">
+      <div class="wrap">
+        <h2 id="h-hist">Past rulings</h2>
+        <p class="lead">Your last 25 rulings, saved on this phone. Tap one to read it again.</p>
+        <ul class="hist" id="hist"></ul>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="v-settings" aria-labelledby="h-set">
+      <div class="wrap">
+        <h2 id="h-set">Settings</h2>
+        <form id="kf" class="keycard">
+          <h3>Claude API key</h3>
+          <p class="small" style="margin:0">Create a key at console.anthropic.com under API keys, then paste it here. It's stored only on this phone and sent only to Anthropic.</p>
+          <label for="key">API key</label>
+          <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…">
+          <label for="model">Model</label>
+          <select id="model">
+            <option value="claude-opus-5-5">Claude Opus 5.5 (most accurate)</option>
+            <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (faster, cheaper)</option>
+          </select>
+          <div class="row" style="margin-top:14px">
+            <button class="go" type="submit" style="flex:1">Save</button>
+            <button type="button" id="keydel">Remove key</button>
+          </div>
+          <p class="small" id="keystat" style="margin:10px 0 0"></p>
+        </form>
+        <div class="keycard">
+          <h3>Data on this phone</h3>
+          <p class="small" style="margin:0 0 10px">The stack, your questions and past rulings are saved on this device only.</p>
+          <button type="button" id="wipe">Delete history</button>
+        </div>
+        <p class="small">Stack Judge is an unofficial fan tool, not affiliated with Wizards of the Coast. Magic: The Gathering is a trademark of Wizards of the Coast.</p>
+      </div>
+    </section>
+  </div>
+
+  <nav class="tabs" aria-label="Sections">
+    <a href="#stack" data-v="stack"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h8"/></svg>Stack<span class="badge" id="b-stack"></span></a>
+    <a href="#ask" data-v="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/></svg>Ruling</a>
+    <a href="#history" data-v="history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</a>
+    <a href="#settings" data-v="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</a>
+  </nav>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
+  <div class="grab"></div>
+  <div class="in">
+    <h2 id="sh-t">Add to the stack</h2>
+    <form id="f">
+      <label for="fn">Card name</label>
+      <input id="fn" required placeholder="Lightning Bolt" autocomplete="off">
+      <div class="two">
+        <div><label for="fk">What it is</label>
+          <select id="fk"><option>Spell</option><option>Triggered ability</option><option>Activated ability</option></select></div>
+        <div><label for="fc">Controller</label>
+          <select id="fc"><option>You</option><option>Opponent</option></select></div>
+      </div>
+      <label for="fg">Targets or choices <span class="small">(optional)</span></label>
+      <input id="fg" placeholder="Targeting Grizzly Bears" autocomplete="off">
+      <label for="ft">Card text <span class="small">(optional, helps accuracy)</span></label>
+      <textarea id="ft" rows="3" placeholder="Lightning Bolt deals 3 damage to any target."></textarea>
+      <div class="two" style="margin-top:16px">
+        <button type="button" id="fcancel">Cancel</button>
+        <button class="go" id="fsave" type="submit">Put on top</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+import Anthropic from './vendor/anthropic-sdk-1.14.0.mjs';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY = 'stackjudge.v1', CFG = 'stackjudge.cfg';
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const mk = (name, kind, ctrl, targets, text) => ({id: 'c' + Math.random().toString(36).slice(2, 9), name, kind, ctrl, targets, text});
+
+const PRESETS = [
+ {name:'Bolt vs Giant Growth',
+  stack:[['Giant Growth','Spell','You','Targeting my Grizzly Bears','Target creature gets +3/+3 until end of turn.'],
+         ['Lightning Bolt','Spell','Opponent','Targeting my Grizzly Bears','Lightning Bolt deals 3 damage to any target.']],
+  ctx:'I control Grizzly Bears (2/2), no damage on it yet. Main phase.', q:'Do my Bears survive? What happens to Giant Growth?'},
+ {name:'Counterspell war',
+  stack:[['Wrath of God','Spell','You','','Destroy all creatures. They can\'t be regenerated.'],
+         ['Counterspell','Spell','Opponent','Targeting Wrath of God','Counter target spell.'],
+         ['Counterspell','Spell','You','Targeting the opponent\'s Counterspell','Counter target spell.']],
+  ctx:'Both players have several creatures on the battlefield.', q:'Does Wrath of God resolve?'},
+ {name:'Blood Moon + Urborg',
+  stack:[], ctx:'Blood Moon ("Nonbasic lands are Mountains.") and Urborg, Tomb of Yawgmoth ("Each land is a Swamp in addition to its other land types.") are both on the battlefield. I also control a basic Forest.',
+  q:'What types do Urborg and my Forest have? Can the Forest tap for black?'},
+ {name:'Deathtouch + trample',
+  stack:[], ctx:'I attack with a 5/5 creature that has deathtouch and trample. My opponent blocks with a 4/4.',
+  q:'How much damage can I trample over to the player?'},
+ {name:'Rest in Peace + dies trigger',
+  stack:[['Murder','Spell','Opponent','Targeting my creature','Destroy target creature.']],
+  ctx:'Rest in Peace is on the battlefield ("If a card or token would be put into a graveyard from anywhere, exile it instead."). I control a creature with "When this creature dies, draw a card."',
+  q:'Do I draw a card when Murder resolves?'}
+];
+
+let S = store.get(KEY);
+if (!S || !Array.isArray(S.stack)) {
+  const p = PRESETS[0];
+  S = {stack: p.stack.map(a => mk(...a)), ctx: p.ctx, q: p.q, rulings: [], example: true};
+}
+S.rulings = Array.isArray(S.rulings) ? S.rulings : [];
+let cfg = store.get(CFG) || {};
+let undoSnap = null, editing = null, images = [], busy = false, convo = null, lastQ = '';
+const save = () => store.set(KEY, S);
+
+/* ---------- navigation ---------- */
+const VIEWS = ['stack', 'ask', 'history', 'settings'];
+const TITLES = {stack: 'Build the stack', ask: 'Ask a judge', history: 'Your rulings', settings: 'Settings'};
+function show() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'stack';
+  document.querySelectorAll('.view').forEach(el => el.classList.toggle('on', el.id === 'v-' + v));
+  document.querySelectorAll('nav.tabs a').forEach(a => { if (a.dataset.v !== v) a.removeAttribute('aria-current'); else a.setAttribute('aria-current', 'page'); });
+  $('topsub').textContent = TITLES[v];
+  if (v === 'ask') renderAsk();
+  if (v === 'history') renderHist();
+  if (v === 'settings') renderSettings();
+}
+const go = v => { if (location.hash !== '#' + v) location.hash = v; else show(); };
+addEventListener('hashchange', show);
+// tapping the current tab scrolls it back to the top
+document.querySelectorAll('nav.tabs a').forEach(a => a.addEventListener('click', () => {
+  if (location.hash.slice(1) === a.dataset.v) $('v-' + a.dataset.v).scrollTo({top: 0, behavior: 'smooth'});
+}));
+
+let toastT;
+function toast(msg, undoFn) {
+  const t = $('toast');
+  t.innerHTML = esc(msg) + (undoFn ? '<button type="button">Undo</button>' : '');
+  if (undoFn) t.querySelector('button').onclick = () => { undoFn(); t.classList.remove('on'); };
+  t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 4000);
+}
+
+/* ---------- stack ---------- */
+const ord = n => n + (['th','st','nd','rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : (n % 10 < 4 ? n % 10 : 0)] || 'th');
+function renderStack() {
+  const top = [...S.stack].reverse();
+  $('cnt').textContent = top.length ? top.length + (top.length === 1 ? ' item' : ' items') : 'Empty';
+  $('b-stack').textContent = top.length || '';
+  $('pile').innerHTML = top.length ? top.map((c, i) => `
+    <li class="${c.ctrl === 'Opponent' ? 'opp' : ''}" data-id="${esc(c.id)}">
+      <div class="t"><b>${esc(c.name)}</b><span class="k">${esc(c.kind)} · ${esc(c.ctrl)}</span>
+        <span class="n">${i === 0 ? 'Resolves first' : 'Resolves ' + ord(i + 1)}</span></div>
+      ${c.targets ? `<div class="o">${esc(c.targets)}</div>` : ''}
+      ${c.text ? `<div class="o small">${esc(c.text)}</div>` : ''}
+      <div class="ctl">
+        <button type="button" data-a="up" ${i === 0 ? 'disabled' : ''} aria-label="Move ${esc(c.name)} up">Up</button>
+        <button type="button" data-a="down" ${i === top.length - 1 ? 'disabled' : ''} aria-label="Move ${esc(c.name)} down">Down</button>
+        <button type="button" data-a="edit">Edit</button>
+        <button type="button" data-a="del">Remove</button>
+      </div>
+    </li>`).join('') : '<li class="empty" style="background:none;color:inherit;box-shadow:none">Nothing on the stack. Tap Add to stack, pick an example above, or go straight to Ask about a board situation.</li>';
+}
+$('presets').innerHTML = PRESETS.map((p, i) => `<button type="button" data-p="${i}">${esc(p.name)}</button>`).join('');
+$('presets').addEventListener('click', e => {
+  const b = e.target.closest('button[data-p]'); if (!b) return;
+  const p = PRESETS[+b.dataset.p], before = JSON.stringify(S);
+  S.stack = p.stack.map(a => mk(...a)); S.ctx = p.ctx; S.q = p.q; S.example = true; convo = null; $('out').innerHTML = '';
+  save(); renderStack(); toast('Loaded: ' + p.name, () => { S = JSON.parse(before); save(); renderStack(); });
+});
+$('clear').addEventListener('click', () => {
+  const before = JSON.stringify(S);
+  S.stack = []; S.ctx = ''; S.q = ''; S.example = false; convo = null; $('out').innerHTML = '';
+  save(); renderStack(); toast('Stack cleared', () => { S = JSON.parse(before); save(); renderStack(); });
+});
+$('pile').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const id = b.closest('li').dataset.id, i = S.stack.findIndex(x => x.id === id); if (i < 0) return;
+  const a = b.dataset.a;
+  if (a === 'edit') return openSheet(S.stack[i]);
+  const before = JSON.stringify(S); S.example = false;
+  if (a === 'del') { const n = S.stack[i].name; S.stack.splice(i, 1); toast('Removed ' + n, () => { S = JSON.parse(before); save(); renderStack(); }); }
+  if (a === 'up' && i < S.stack.length - 1) [S.stack[i], S.stack[i + 1]] = [S.stack[i + 1], S.stack[i]];
+  if (a === 'down' && i > 0) [S.stack[i], S.stack[i - 1]] = [S.stack[i - 1], S.stack[i]];
+  save(); renderStack();
+});
+$('toask').addEventListener('click', () => go('ask'));
+
+/* ---------- add / edit sheet ---------- */
+function openSheet(c) {
+  editing = c ? c.id : null;
+  $('f').reset();
+  if (c) { $('fn').value = c.name; $('fk').value = c.kind; $('fc').value = c.ctrl; $('fg').value = c.targets || ''; $('ft').value = c.text || ''; }
+  $('sh-t').textContent = c ? 'Edit ' + c.name : 'Add to the stack';
+  $('fsave').textContent = c ? 'Save' : 'Put on top';
+  $('scrim').classList.add('on'); $('sheet').classList.add('on');
+  setTimeout(() => $('fn').focus(), 230);
+}
+function closeSheet() { $('scrim').classList.remove('on'); $('sheet').classList.remove('on'); editing = null; document.activeElement?.blur(); }
+$('add').addEventListener('click', () => openSheet());
+$('fcancel').addEventListener('click', closeSheet);
+$('scrim').addEventListener('click', closeSheet);
+addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+$('f').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = {name: $('fn').value.trim(), kind: $('fk').value, ctrl: $('fc').value, targets: $('fg').value.trim(), text: $('ft').value.trim()};
+  if (!v.name) return;
+  S.example = false;
+  if (editing) { const c = S.stack.find(x => x.id === editing); if (c) Object.assign(c, v); }
+  else S.stack.push(mk(v.name, v.kind, v.ctrl, v.targets, v.text));
+  save(); renderStack(); closeSheet();
+});
+
+/* ---------- ask ---------- */
+function renderAsk() {
+  $('needkey').hidden = !!cfg.key;
+  const n = S.stack.length;
+  $('stacksum').textContent = n ? `${n} on the stack · ${[...S.stack].reverse()[0].name} resolves first` : 'Stack is empty';
+  $('ctx').value = S.ctx; $('q').value = S.q;
+  $('note').textContent = (S.example ? 'Example scenario loaded; replace it with your own. ' : '') + 'Rulings come from Claude and can be wrong. For competitive play, confirm with a judge.';
+}
+['ctx', 'q'].forEach(id => $(id).addEventListener('input', e => { S[id] = e.target.value; S.example = false; save(); }));
+
+function renderThumbs() {
+  $('thumbs').innerHTML = images.map((im, i) => `<figure><img alt="Card photo ${i + 1}" src="data:${im.type};base64,${im.data}"><button type="button" data-x="${i}" aria-label="Remove photo ${i + 1}">×</button></figure>`).join('');
+}
+$('thumbs').addEventListener('click', e => { const b = e.target.closest('button[data-x]'); if (b) { images.splice(+b.dataset.x, 1); renderThumbs(); } });
+// shrink photos before sending: long side 1568px, JPEG
+async function shrink(file) {
+  const bmp = await createImageBitmap(file);
+  const s = Math.min(1, 1568 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return {type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.85).split(',')[1]};
+}
+$('img').addEventListener('change', async e => {
+  const files = [...e.target.files].filter(f => f.type.startsWith('image/'));
+  for (const f of files) { if (images.length >= 4) break; try { images.push(await shrink(f)); } catch { toast('Could not read one photo'); } }
+  e.target.value = ''; renderThumbs();
+});
+
+const SCHEMA = {
+  type: 'object', additionalProperties: false,
+  required: ['verdict', 'steps', 'final_state', 'rules', 'confidence', 'caveats'],
+  properties: {
+    verdict: {type: 'string', description: 'Direct answer in 1-2 sentences'},
+    steps: {type: 'array', items: {type: 'object', additionalProperties: false, required: ['title', 'detail', 'rules'],
+      properties: {title: {type: 'string'}, detail: {type: 'string'}, rules: {type: 'array', items: {type: 'string'}}}}},
+    final_state: {type: 'string'},
+    rules: {type: 'array', items: {type: 'object', additionalProperties: false, required: ['id', 'summary'],
+      properties: {id: {type: 'string'}, summary: {type: 'string'}}}},
+    confidence: {type: 'string', enum: ['high', 'medium', 'low']},
+    caveats: {type: 'array', items: {type: 'string'}}
+  }
+};
+const SYSTEM = `You are an experienced Magic: The Gathering rules judge. Answer using the current Comprehensive Rules and each card's current Oracle text. Resolve the stack last-in, first-out, and account for priority, state-based actions, replacement effects, layers and dependencies, and targets becoming illegal. Cite Comprehensive Rules numbers only when you are confident of them. If a card's text is not given and you are not certain of its exact Oracle wording, say so in caveats. Write for a player at the table: plain language, short steps. Prefer correctness over confidence, and set confidence to low when the interaction is genuinely unclear.`;
+
+function buildPrompt() {
+  const top = [...S.stack].reverse();
+  const stack = top.length ? top.map((c, i) => `${i + 1}. ${c.name} (${c.kind}, controlled by ${c.ctrl === 'You' ? 'me' : 'my opponent'})${c.targets ? ' - ' + c.targets : ''}${c.text ? '\n   Text: ' + c.text : ''}`).join('\n') : '(empty)';
+  return `STACK (item 1 is on top and resolves first):\n${stack}\n\nBOARD / GAME STATE:\n${S.ctx.trim() || '(not given)'}\n\nQUESTION:\n${S.q.trim() || 'Walk through how this resolves and what the end result is.'}${images.length ? '\n\nPhotos of the relevant cards are attached; read their text from them.' : ''}`;
+}
+
+function shape(r) {
+  const arr = x => Array.isArray(x) ? x : [];
+  return {verdict: String(r?.verdict || ''), final_state: String(r?.final_state || ''),
+    steps: arr(r?.steps).map(s => ({title: String(s?.title || ''), detail: String(s?.detail || ''), rules: arr(s?.rules).map(String)})),
+    rules: arr(r?.rules).map(x => ({id: String(x?.id || ''), summary: String(x?.summary || '')})),
+    confidence: ['high','medium','low'].includes(r?.confidence) ? r.confidence : 'medium',
+    caveats: arr(r?.caveats).map(String)};
+}
+const asText = r => [r.verdict, '', ...r.steps.map((s, i) => `${i + 1}. ${s.title}: ${s.detail}${s.rules.length ? ' (CR ' + s.rules.join(', ') + ')' : ''}`),
+  r.final_state ? '\nEnd result: ' + r.final_state : '', r.caveats.length ? '\nCaveats: ' + r.caveats.join(' ') : ''].join('\n').trim();
+
+function renderRuling(r, q, live, target = $('out')) {
+  target.innerHTML = `<div class="out">
+    <div class="row" style="justify-content:space-between"><span class="chip ${r.confidence}">${esc(r.confidence)} confidence</span>
+      <button type="button" data-copy style="min-height:38px">Copy</button></div>
+    ${q ? `<p class="small" style="margin:10px 0 0">${esc(q)}</p>` : ''}
+    <p class="verdict">${esc(r.verdict)}</p>
+    ${r.steps.length ? `<ol class="steps">${r.steps.map(s => `<li><h3>${esc(s.title)}</h3><p>${esc(s.detail)}</p>${s.rules.length ? `<span class="cr">CR ${esc(s.rules.join(', '))}</span>` : ''}</li>`).join('')}</ol>` : ''}
+    ${r.final_state ? `<div class="box"><h3>End result</h3><p style="margin:0">${esc(r.final_state)}</p></div>` : ''}
+    ${r.rules.length ? `<div class="box"><h3>Rules cited</h3><ul>${r.rules.map(x => `<li><span class="cr">${esc(x.id)}</span> ${esc(x.summary)}</li>`).join('')}</ul></div>` : ''}
+    ${r.caveats.length ? `<div class="box"><h3>Caveats</h3><ul>${r.caveats.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>` : ''}
+    ${live ? `<form data-fu class="box"><label for="fuq" style="margin-top:0">Follow-up question</label>
+      <input id="fuq" placeholder="What if they had a second Bolt?"><button class="go wide" type="submit" style="margin-top:10px">Ask follow-up</button></form>` : ''}
+  </div>`;
+  target.querySelector('[data-copy]').onclick = async () => {
+    try { await navigator.clipboard.writeText(asText(r)); toast('Ruling copied'); } catch { toast('Copy not allowed here'); }
+  };
+  const fu = target.querySelector('[data-fu]');
+  if (fu) fu.onsubmit = ev => { ev.preventDefault(); const t = $('fuq').value.trim(); if (t) run(t); };
+}
+
+async function run(followUp) {
+  if (busy) return;
+  if (!cfg.key) { renderAsk(); $('needkey').scrollIntoView({behavior: 'smooth'}); return; }
+  busy = true; $('ask').disabled = true;
+  let userContent;
+  if (followUp && convo) userContent = followUp;
+  else {
+    const text = buildPrompt();
+    userContent = images.length ? [...images.map(im => ({type: 'image', source: {type: 'base64', media_type: im.type, data: im.data}})), {type: 'text', text}] : text;
+  }
+  const msgs = followUp && convo ? [...convo, {role: 'user', content: userContent}] : [{role: 'user', content: userContent}];
+  $('out').innerHTML = '<div class="out wait"><span class="spin"></span><span>Working through the stack. Hard interactions can take up to a minute.</span></div>';
+  $('out').scrollIntoView({behavior: 'smooth', block: 'start'});
+  try {
+    const client = new Anthropic({apiKey: cfg.key, dangerouslyAllowBrowser: true});
+    const model = cfg.model || 'claude-opus-5-5';
+    const res = await client.beta.messages.create({
+      model, max_tokens: 16000, system: SYSTEM, messages: msgs,
+      output_config: {effort: 'high', format: {type: 'json_schema', schema: SCHEMA}},
+      betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default'
+    });
+    if (res.stop_reason === 'refusal') throw {mine: 'Claude declined to answer this one. Try rewording the question.'};
+    if (res.stop_reason === 'max_tokens') throw {mine: 'The answer ran too long and was cut off. Try a narrower question.'};
+    const txt = res.content.filter(b => b.type === 'text').map(b => b.text).join('');
+    let raw; try { raw = JSON.parse(txt); } catch { throw {mine: 'The ruling came back in an unexpected format. Try again.'}; }
+    const r = shape(raw);
+    convo = [...msgs, {role: 'assistant', content: res.content.filter(b => b.type === 'text')}];
+    const q = followUp || S.q.trim() || 'Stack walkthrough';
+    const d = new Date();
+    S.rulings.unshift({q, when: d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}), r,
+      stack: [...S.stack].reverse().map(c => c.name).join(' → ')});
+    S.rulings = S.rulings.slice(0, 25); save();
+    renderRuling(r, q, true);
+    requestAnimationFrame(() => $('out').scrollIntoView({behavior: 'smooth', block: 'start'}));
+  } catch (e) {
+    let msg = e?.mine;
+    if (!msg) {
+      if (e instanceof Anthropic.AuthenticationError) msg = 'Your API key was rejected. Check it in Settings.';
+      else if (e instanceof Anthropic.PermissionDeniedError) msg = 'This API key is not allowed to use that model. Try the other model in Settings.';
+      else if (e instanceof Anthropic.RateLimitError) msg = 'Too many requests, or the account is out of credit. Wait a minute, or check billing at console.anthropic.com.';
+      else if (e instanceof Anthropic.BadRequestError) msg = /credit|balance|billing/i.test(e.message) ? 'Your Anthropic account is out of credit. Add credit at console.anthropic.com.' : 'The request was refused: ' + e.message;
+      else if (e instanceof Anthropic.APIConnectionError) msg = 'No connection to Claude. Check your signal and try again.';
+      else if (e instanceof Anthropic.APIError) msg = 'Claude is having trouble right now (' + (e.status || 'error') + '). Try again shortly.';
+      else msg = 'Something went wrong. Try again.';
+    }
+    $('out').innerHTML = `<p class="err out">${esc(msg)}</p>`;
+  } finally { busy = false; $('ask').disabled = false; }
+}
+$('qf').addEventListener('submit', e => { e.preventDefault(); convo = null; run(); });
+
+/* ---------- history ---------- */
+function renderHist() {
+  $('hist').innerHTML = S.rulings.length ? S.rulings.map((h, i) => `<li><button type="button" data-h="${i}">
+      <span>${esc(h.q)}</span><span class="small">${esc(h.when)}${h.stack ? ' · ' + esc(h.stack) : ''}</span></button><div data-hv="${i}"></div></li>`).join('')
+    : '<li class="blank">No rulings yet. Your answers will appear here.</li>';
+}
+$('hist').addEventListener('click', e => {
+  const b = e.target.closest('button[data-h]'); if (!b) return;
+  const i = +b.dataset.h, box = $('hist').querySelector(`[data-hv="${i}"]`);
+  if (box.innerHTML) { box.innerHTML = ''; return; }
+  renderRuling(shape(S.rulings[i].r), '', false, box);
+});
+
+/* ---------- settings ---------- */
+function renderSettings() {
+  $('key').value = cfg.key || ''; $('model').value = cfg.model || 'claude-opus-5-5';
+  $('keystat').textContent = cfg.key ? 'Key saved on this phone.' : 'No key saved yet.';
+}
+$('kf').addEventListener('submit', e => {
+  e.preventDefault();
+  const k = $('key').value.trim();
+  if (k && !k.startsWith('sk-ant-')) { $('keystat').textContent = 'That does not look like a Claude API key. It should start with sk-ant-.'; return; }
+  cfg = {key: k, model: $('model').value}; store.set(CFG, cfg); renderSettings();
+  toast(k ? 'Saved' : 'Key removed');
+  if (k) setTimeout(() => go('ask'), 500);
+});
+$('keydel').addEventListener('click', () => { cfg = {model: cfg.model}; store.set(CFG, cfg); renderSettings(); toast('Key removed'); });
+$('wipe').addEventListener('click', () => {
+  const before = S.rulings; S.rulings = []; save(); toast('History deleted', () => { S.rulings = before; save(); });
+});
+
+renderStack();
+if (!location.hash) history.replaceState(null, '', '#stack');
+show();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
