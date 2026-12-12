@@ -2,7 +2,7 @@
   "name": "Stack Judge",
   "short_name": "Stack Judge",
   "description": "Magic: The Gathering rules helper: build the stack and get step-by-step rulings.",
-  "start_url": "./#stack",
+  "start_url": "./#home",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

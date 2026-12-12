@@ -1,5 +1,5 @@
 // Stack Judge service worker: app shell works offline; API calls always go to the network.
-const VERSION = 'sj-v1';
+const VERSION = 'sj-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './vendor/anthropic-sdk-1.14.0.mjs',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
@@ -10,7 +10,7 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.hostname === 'api.anthropic.com') return;
+  if (e.request.method !== 'GET' || u.hostname === 'api.anthropic.com' || u.hostname === 'api.scryfall.com') return;
   // pages: network first so updates arrive, cache when offline
   if (e.request.mode === 'navigate') {
     e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(VERSION).then(x => x.put('./index.html', c)); return r; })
