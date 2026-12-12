@@ -1,5 +1,5 @@
 // Stack Judge service worker: app shell works offline; API calls always go to the network.
-const VERSION = 'sj-v5';
+const VERSION = 'sj-v6';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './vendor/anthropic-sdk-1.14.0.mjs',
   './icons/wiz-icon-192.png', './icons/wiz-icon-512.png', './icons/wiz-apple-touch-icon.png'];
 self.addEventListener('install', e => {
