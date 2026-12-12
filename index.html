@@ -98,7 +98,11 @@ textarea{resize:vertical;min-height:76px}
 .seg{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;margin-top:10px}
 .seg button{border:0;background:var(--bg);min-height:42px;font-weight:600;cursor:pointer;font-size:15px}
 .seg button[aria-pressed=true]{background:var(--wine);color:#fff}
-.slot input.note{margin-top:8px}
+.tgt{margin-top:8px}
+.tinfo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--mute)}
+.tinfo .seg{margin:0;flex:1;min-width:190px}
+.tinfo .seg button{min-height:36px;font-size:14px}
+.sugg .kind{font-size:12px;font-weight:600;color:var(--mute);margin-left:auto;flex:none}
 details.board{margin-top:14px;border-radius:14px;background:var(--card);padding:0 14px}
 details.board summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer}
 details.board[open]{padding-bottom:14px}
@@ -367,7 +371,11 @@ function renderSlots() {
         `<button type="button" class="opt" data-a="opt" data-k="${k}" aria-pressed="${s.choice === k}"><i></i><span><em>${esc(o.kind)}</em>${esc(o.label)}</span></button>`).join('')}</div>`
         : `<p class="small" style="margin:8px 0 0">${opts.length ? esc(opts[0].kind === 'Cast' ? 'Cast as a spell' : opts[0].kind + ': ' + opts[0].label) : 'This card has nothing that uses the stack'}</p>`}
       <div class="seg" role="group" aria-label="Who played it"><button type="button" data-a="ctrl" data-v="You" aria-pressed="${s.ctrl === 'You'}">You</button><button type="button" data-a="ctrl" data-v="Opponent" aria-pressed="${s.ctrl === 'Opponent'}">Opponent</button></div>
-      <input type="text" class="note" data-a="note" value="${esc(s.note)}" placeholder="Target or choice (optional)" aria-label="Box ${i + 1} target or choice">
+      <div class="srch tgt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>
+        <input type="search" class="tin" id="tin${i}" value="${esc(s.note)}" enterkeyhint="done" autocomplete="off" autocorrect="off" placeholder="Target: card, player or spell (optional)" aria-label="Box ${i + 1} target"></div>
+      <ul class="sugg" id="tsug${i}"></ul>
+      ${s.tcard ? `<div class="tinfo"><span>${esc(s.tcard.type)}${s.tcard.pt ? ' · ' + esc(s.tcard.pt) : ''}</span>${/Instant|Sorcery/.test(s.tcard.type) ? '' :
+        `<div class="seg" role="group" aria-label="Who controls ${esc(s.tcard.name)}"><button type="button" data-a="whose" data-v="You" aria-pressed="${s.twhose === 'You'}">Mine</button><button type="button" data-a="whose" data-v="Opponent" aria-pressed="${s.twhose === 'Opponent'}">Opponent's</button></div>`}</div>` : ''}
     </div>`;
   }).join('');
   $('resolve').disabled = !f.length;
@@ -389,12 +397,45 @@ function suggestFor(inp) {
     } catch (err) { if (err.name !== 'AbortError') ul.innerHTML = '<li class="msg">Card search needs a connection</li>'; }
   }, 180);
 }
+// Target search: players, other items on the stack, then any card.
+let tT, tAbort;
+function suggestTarget(inp) {
+  const i = +inp.closest('.slot').dataset.i, ul = $('tsug' + i), q = inp.value.trim().toLowerCase();
+  const quick = [{v: 'me', label: 'Me', kind: 'Player'}, {v: 'opp', label: 'My opponent', kind: 'Player'},
+    ...S.slots.map((o, k) => o && k !== i ? {v: 'box' + k, label: `${o.name} (box ${k + 1})`, kind: 'On the stack'} : null).filter(Boolean)]
+    .filter(o => !q || o.label.toLowerCase().includes(q));
+  const row = o => `<li><button type="button" data-tq="${esc(o.v)}">${esc(o.label)}<span class="kind">${esc(o.kind)}</span></button></li>`;
+  ul.innerHTML = quick.map(row).join('');
+  clearTimeout(tT); tAbort?.abort();
+  if (q.length < 2) return;
+  tT = setTimeout(async () => {
+    tAbort = new AbortController();
+    try {
+      const names = await autocomplete(q, tAbort.signal);
+      if (inp.value.trim().toLowerCase() !== q) return;
+      ul.innerHTML = quick.map(row).join('') + names.slice(0, 6).map(n => `<li><button type="button" data-tcard="${esc(n)}">${esc(n)}<span class="kind">Card</span></button></li>`).join('');
+    } catch {}
+  }, 180);
+}
+$('slots').addEventListener('focusin', e => { const t = e.target.closest('.tin'); if (t) suggestTarget(t); });
+$('slots').addEventListener('focusout', e => {
+  const t = e.target.closest('.tin'); if (!t) return;
+  const ul = $('tsug' + t.closest('.slot').dataset.i);
+  setTimeout(() => { if (!ul.contains(document.activeElement)) ul.innerHTML = ''; }, 200);
+});
 $('slots').addEventListener('input', e => {
   const inp = e.target.closest('.sin'); if (inp) return suggestFor(inp);
-  const note = e.target.closest('[data-a=note]');
-  if (note) { const i = +note.closest('.slot').dataset.i; S.slots[i].note = note.value; save(); clearResult(); }
+  const tin = e.target.closest('.tin');
+  if (tin) {
+    const i = +tin.closest('.slot').dataset.i, sl = S.slots[i];
+    sl.note = tin.value;
+    if (sl.tcard && tin.value.trim() !== sl.tcard.name) { delete sl.tcard; delete sl.twhose; tin.closest('.slot').querySelector('.tinfo')?.remove(); }
+    if (sl.tbox != null && !tin.value.includes('(box ')) delete sl.tbox;
+    save(); clearResult(); suggestTarget(tin);
+  }
 });
 $('slots').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.closest('.tin')) { e.preventDefault(); e.target.blur(); return; }
   if (e.key === 'Enter' && e.target.closest('.sin')) {
     e.preventDefault();
     $('sug' + e.target.closest('.slot').dataset.i).querySelector('button[data-pick]')?.click();
@@ -417,6 +458,25 @@ $('slots').addEventListener('click', async e => {
     } catch { $('sug' + i).innerHTML = '<li class="msg">Could not load that card. Check your connection.</li>'; }
     return;
   }
+  const tq = e.target.closest('button[data-tq]');
+  if (tq && S.slots[i]) {
+    const sl = S.slots[i], v = tq.dataset.tq; delete sl.tcard; delete sl.twhose; delete sl.tbox;
+    if (v === 'me') sl.note = 'Me';
+    else if (v === 'opp') sl.note = 'My opponent';
+    else { const k = +v.slice(3); sl.tbox = k; sl.note = `${S.slots[k].name} (box ${k + 1})`; }
+    save(); clearResult(); renderSlots(); return;
+  }
+  const tc = e.target.closest('button[data-tcard]');
+  if (tc && S.slots[i]) {
+    $('tsug' + i).innerHTML = '<li class="msg">Loading card…</li>';
+    try {
+      const c = await getCard(tc.dataset.tcard), sl = S.slots[i];
+      delete sl.tbox; sl.note = c.name; sl.twhose = null;
+      sl.tcard = {name: c.name, type: c.type, pt: c.faces.map(f => f.pt).filter(Boolean).join(' // '), faces: c.faces};
+      save(); clearResult(); renderSlots();
+    } catch { $('tsug' + i).innerHTML = '<li class="msg">Could not load that card. Check your connection.</li>'; }
+    return;
+  }
   const b = e.target.closest('button[data-a]'); if (!b || !S.slots[i]) return;
   const a = b.dataset.a;
   if (a === 'clr') {
@@ -425,6 +485,7 @@ $('slots').addEventListener('click', async e => {
   }
   if (a === 'opt') { S.slots[i].choice = +b.dataset.k; save(); clearResult(); renderSlots(); }
   if (a === 'ctrl') { S.slots[i].ctrl = b.dataset.v; save(); clearResult(); renderSlots(); }
+  if (a === 'whose') { S.slots[i].twhose = S.slots[i].twhose === b.dataset.v ? null : b.dataset.v; save(); clearResult(); renderSlots(); }
 });
 $('board').addEventListener('input', e => { S.board = e.target.value; save(); });
 $('sclear').addEventListener('click', () => {
@@ -491,11 +552,17 @@ const oracleOf = s => s.faces.map(f => `${f.name} — ${f.type}${f.pt ? ' (' + f
 async function copy(t) { try { await navigator.clipboard.writeText(t); toast('Copied'); } catch { toast('Copy not allowed here'); } }
 
 /* ---------- resolve the stack ---------- */
+function targetText(s) {
+  const n = (s.note || '').trim(); if (!n) return '';
+  if (s.tbox != null && S.slots[s.tbox]) return ` Target: the ${S.slots[s.tbox].name} in box ${s.tbox + 1} (on the stack).`;
+  if (s.tcard) return ` Target: ${s.tcard.name}${s.twhose ? `, controlled by ${s.twhose === 'You' ? 'me' : 'my opponent'}` : ''}. Target's Oracle text:\n${oracleOf(s.tcard)}\n`;
+  return ` Target/choice: ${n}.`;
+}
 function stackPrompt() {
   const lines = [...filled()].reverse().map((i, n) => {
     const s = S.slots[i], o = arr(s.options)[s.choice] || {kind: 'Cast', text: ''};
     const what = o.kind === 'Cast' ? 'cast as a spell' : `${o.kind.toLowerCase()}: "${o.text}"`;
-    return `Box ${i + 1} (resolves ${ORD[n]}): ${s.name}, ${what}. Controlled by ${s.ctrl === 'You' ? 'me' : 'my opponent'}.${s.note ? ' Target/choice: ' + s.note + '.' : ''}\nOracle text:\n${oracleOf(s)}`;
+    return `Box ${i + 1} (resolves ${ORD[n]}): ${s.name}, ${what}. Controlled by ${s.ctrl === 'You' ? 'me' : 'my opponent'}.${targetText(s)}\nOracle text:\n${oracleOf(s)}`;
   });
   return `These were put on the stack in box order (box 1 first, so the highest box is on top). Resolve the stack.\n\n${lines.join('\n\n')}\n\nBoard details: ${(S.board || '').trim() || 'not given'}\n\nBe concise. headline: one sentence with the overall outcome. steps: one per stack item in resolution order (top first), each result under 25 words, including state-based actions, countering or fizzling. end_state: one sentence. rules: up to 3 CR numbers. note: the most important assumption you made, or an empty string.`;
 }
