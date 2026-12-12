@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Stack Judge</title>
 <meta name="description" content="Magic: The Gathering rules helper. Put up to three cards or abilities on the stack and see how they resolve, or ask any rules question.">
-<meta name="theme-color" content="#4a1325">
+<meta name="theme-color" content="#150f13">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,135 +14,162 @@
 <link rel="icon" href="icons/wiz-icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/wiz-apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#ffffff,#121016);--ink:light-dark(#17131a,#efeaf0);--mute:light-dark(#5d5560,#a59ca8);
---wine:#4a1325;--wine2:#5c1830;--card:light-dark(#f6f2f4,#1d1a22);--card2:light-dark(#ece4e8,#28222e);
---line:light-dark(#ddd3d8,#383040);--acc:light-dark(#2557e8,#7aa0ff);--warn:light-dark(#a3361b,#ff8a66);
+:root{color-scheme:dark;
+--table:#120f14;--ink:#efe6d6;--mute:#b5a893;
+--gold:#d9b468;--goldA:#f3dc9e;--goldB:#9c7436;--goldedge:linear-gradient(135deg,#f6e2a8,#a57d3e 32%,#f0d48e 52%,#86622c 78%,#e9c97f);
+--parch:#efe3c6;--pink:#22180d;--pmute:#6e5c43;--pline:#cdb88f;
+--wine:#5a1a2e;--acc:#86b4ff;--warn:#ff9d7a;
 --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;overscroll-behavior:none}
-h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;line-height:1.05;margin:0}
+body{background:var(--table);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;overscroll-behavior:none}
+h1,h2,h3{font-family:Cinzel,"Cormorant Garamond",Georgia,serif;line-height:1.1;margin:0;font-weight:700}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 [hidden]{display:none!important}
 
-.screen{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg)}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;background:radial-gradient(120% 70% at 50% 0%,#2b1b24 0%,#161117 55%,#0d0b0f 100%)}
 .screen.on{display:flex}
-.bar{flex:none;display:flex;align-items:center;gap:8px;min-height:56px;padding:calc(var(--st) + 6px) max(10px,var(--sr)) 6px max(10px,var(--sl));background:var(--wine);color:#fbeff2}
-.bar h1{font-size:28px;flex:1;padding-left:6px}
-.bar h2{font-size:24px;flex:1;text-align:center;margin-right:84px}
-.iconbtn{min-width:44px;min-height:44px;border:0;background:transparent;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:inherit;padding:0 6px;text-decoration:none}
+.bar{flex:none;display:flex;align-items:center;gap:10px;min-height:58px;padding:calc(var(--st) + 6px) max(10px,var(--sr)) 6px max(10px,var(--sl));background:linear-gradient(#1f161b,#150f13);color:#f4e7c8;border-bottom:1.5px solid var(--goldB);box-shadow:0 1px 0 #f3dc9e33}
+.bar h1{font-size:23px;flex:1;letter-spacing:.02em}
+.bar h2{font-size:19px;flex:1;text-align:center;margin-right:84px;letter-spacing:.02em}
+.bar .crest{width:40px;height:40px;border-radius:10px;flex:none;margin-left:4px;border:1.5px solid var(--gold)}
+.iconbtn{min-width:44px;min-height:44px;border:0;background:transparent;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--goldA);padding:0 6px;text-decoration:none}
 .iconbtn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .back{gap:2px;font-weight:600;font-size:16px;padding-right:10px;width:84px;justify-content:flex-start}
-.body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px max(16px,var(--sr)) 24px max(16px,var(--sl))}
+.body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px max(14px,var(--sr)) 26px max(14px,var(--sl))}
 .wrap{max-width:640px;margin:0 auto}
 
-/* home: top / bottom split */
-#home .split{flex:1;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:10px max(10px,var(--sr)) calc(var(--sb) + 10px) max(10px,var(--sl))}
-.half{position:relative;overflow:hidden;border-radius:22px;text-decoration:none;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:22px 84px 22px 22px;transition:transform .12s}
+/* gold-edged frame used by cards and panels */
+.frame,.half,.slot.filled,.lookup,.keycard,.res{border:2px solid transparent;background:var(--fill,linear-gradient(#1d1619,#1d1619)) padding-box,var(--goldedge) border-box;border-radius:16px}
+.parch,.tb{background:linear-gradient(180deg,#f4ead2,#e9dbb9);color:var(--pink);border-radius:10px;box-shadow:inset 0 0 0 1px #b99a62,inset 0 2px 6px #00000022}
+
+/* mana pips (original design) */
+.pip{display:inline-grid;place-items:center;width:1.25em;height:1.25em;border-radius:50%;font:700 .72em/1 Inter,system-ui,sans-serif;color:#1a1410;margin:0 .06em;vertical-align:.08em;box-shadow:0 1px 0 #0006,inset 0 -1px 0 #0002;background:#cfc8c2}
+.p-W{background:#f5edcc}.p-U{background:#9cc9ee}.p-B{background:#b9aeb6}.p-R{background:#f2a387}.p-G{background:#a2d4a9}.p-S{background:#d9ecf5}
+.p-h{background:var(--hyb)}
+.cost{white-space:nowrap;font-size:17px}
+
+/* home: two big cards, top and bottom */
+#home .split{flex:1;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px max(12px,var(--sr)) calc(var(--sb) + 12px) max(12px,var(--sl))}
+.half{--fill:var(--hf);position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:7px;padding:8px;text-decoration:none;color:var(--pink);box-shadow:0 10px 24px #000a;transition:transform .12s}
 .half:active{transform:scale(.985)}
 @media(prefers-reduced-motion:reduce){.half{transition:none}}
-.half h2{font-size:clamp(38px,10.5vw,58px);position:relative}
-.half p{margin:6px 0 0;font-size:16px;opacity:.9;max-width:28ch;position:relative}
-.half .go{position:absolute;right:20px;bottom:22px;width:48px;height:48px;border-radius:50%;background:#ffffff26;display:grid;place-items:center}
-.half .go svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.h-stack{background:linear-gradient(160deg,var(--wine2),#33091a)}
-.h-ask{background:linear-gradient(160deg,#2d5ff0,#1636a6)}
-.art{position:absolute;top:0;right:0;height:70%;width:auto}
-.keynote{display:block;margin:10px max(10px,var(--sr)) 0 max(10px,var(--sl));background:var(--ink);color:var(--bg);font-size:15px;font-weight:600;padding:12px 16px;border-radius:14px;text-decoration:none;text-align:center}
+.h-stack{--hf:linear-gradient(160deg,#7a2440,#3e0d1d)}
+.h-ask{--hf:linear-gradient(160deg,#2c5fb8,#14306e)}
+.half .plate{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:10px;background:linear-gradient(180deg,#f6ecd4,#e2d1ab);box-shadow:inset 0 0 0 1px #b99a62}
+.half .plate h2{font-size:clamp(20px,5.6vw,27px)}
+.half .art{position:relative;overflow:hidden;border-radius:8px;box-shadow:inset 0 0 0 1.5px #b99a62;background:#1a1016}
+.half .art svg,.half .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.half .art img{object-fit:contain;background:radial-gradient(circle at 50% 40%,#7a2443,#4a1325 55%,#22060f)}
+.half .tb{display:flex;align-items:center;gap:10px;padding:9px 12px;font-size:15px;line-height:1.35}
+.half .tb .txt{flex:1}
+.half .go{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--wine);box-shadow:0 0 0 1.5px var(--gold)}
+.half .go svg{width:18px;height:18px;stroke:#f3dc9e;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.keynote{display:block;margin:12px max(12px,var(--sr)) 0 max(12px,var(--sl));background:var(--goldedge);color:#2a1b08;font-size:15px;font-weight:700;padding:12px 16px;border-radius:12px;text-decoration:none;text-align:center}
 
 /* controls */
 label.l{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
-input[type=text],input[type=search],input[type=password],select,textarea{font-size:16px;width:100%;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-height:46px}
+input[type=text],input[type=search],input[type=password],select,textarea{font-size:16px;width:100%;background:#fbf5e6;color:var(--pink);border:1.5px solid var(--pline);border-radius:10px;padding:11px 12px;min-height:46px}
+input::placeholder,textarea::placeholder{color:#8a7a62}
 textarea{resize:vertical;min-height:76px}
-.btn{font-weight:600;min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:10px 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:16px;text-decoration:none;color:var(--ink)}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn{font-weight:600;min-height:48px;border-radius:12px;border:1.5px solid var(--goldB);background:#241b20;padding:10px 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:16px;text-decoration:none;color:var(--goldA)}
+.btn.pri{background:var(--goldedge);border-color:#7a5a26;color:#251705;font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:.02em;box-shadow:0 4px 14px #0008}
 .btn:disabled{opacity:.45;cursor:default}
 .small{font-size:13px;color:var(--mute)}
+.parch .small,.tb .small,.keycard .small{color:var(--pmute)}
 .lead{color:var(--mute);margin:0 0 14px;font-size:15px}
 
-/* stack boxes */
-.slots{display:grid;gap:12px}
-.slot{border:1.5px solid var(--line);border-radius:18px;padding:12px;background:var(--bg)}
-.slot.filled{background:var(--card);border-color:transparent}
-.slot.top{box-shadow:0 0 0 2.5px var(--acc)}
+/* stack boxes: each filled box is a small card */
+.slots{display:grid;gap:14px}
+.slot{border:2px dashed #a57d3e88;border-radius:16px;padding:12px;background:#1a141877}
+.slot.filled{--fill:var(--fc,linear-gradient(#3a3238,#3a3238));padding:8px;box-shadow:0 8px 20px #0009}
+.slot.top{box-shadow:0 0 0 3px var(--acc),0 0 22px #86b4ff66}
+.c-W{--fc:linear-gradient(160deg,#e4dcc0,#b5aa86)}.c-U{--fc:linear-gradient(160deg,#2f6bb8,#173a73)}.c-B{--fc:linear-gradient(160deg,#4a4150,#221d26)}
+.c-R{--fc:linear-gradient(160deg,#b8402f,#6c1c14)}.c-G{--fc:linear-gradient(160deg,#3a8452,#1a4a2b)}.c-M{--fc:linear-gradient(160deg,#d3ad55,#8a6526)}
+.c-C{--fc:linear-gradient(160deg,#8f8a94,#56525b)}.c-L{--fc:linear-gradient(160deg,#8c6a45,#4f3a24)}
 .sh{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.num{flex:none;width:34px;height:34px;border-radius:50%;background:var(--wine);color:#fff;display:grid;place-items:center;font-weight:700;font-size:17px}
-.sh b{font-size:15px}
-.sh .tag{margin-left:auto;font-size:13px;font-weight:600;color:var(--acc);text-align:right}
+.slot.filled .sh{margin:2px 4px 8px;color:#fff;text-shadow:0 1px 2px #000a}
+.c-W .sh{color:#2a1f10;text-shadow:none}
+.num{flex:none;width:32px;height:32px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7a2440,#3e0d1d);color:#f6e2a8;display:grid;place-items:center;font:700 16px/1 Cinzel,Georgia,serif;box-shadow:0 0 0 1.5px var(--gold)}
+.sh b{font-size:15px;font-family:Cinzel,Georgia,serif}
+.sh .tag{margin-left:auto;font-size:12px;font-weight:700;color:#251705;background:var(--goldedge);border-radius:99px;padding:3px 10px;text-shadow:none}
+.plate{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:linear-gradient(180deg,#f6ecd4,#e2d1ab);color:var(--pink);box-shadow:inset 0 0 0 1px #b99a62}
+.plate b{font:700 17px/1.2 Cinzel,Georgia,serif;flex:1}
+.typeline{margin:6px 0;padding:6px 10px;border-radius:8px;background:linear-gradient(180deg,#efe3c6,#dccaa2);color:var(--pink);font-size:13px;font-weight:600;box-shadow:inset 0 0 0 1px #b99a62}
+.slot .tb{padding:10px}
 .srch{position:relative}
 .srch input{padding-left:40px}
-.srch svg{position:absolute;left:12px;top:13px;width:20px;height:20px;stroke:var(--mute);fill:none;stroke-width:2}
-.sugg{list-style:none;margin:6px 0 0;padding:0;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.srch svg{position:absolute;left:12px;top:13px;width:20px;height:20px;stroke:#8a7a62;fill:none;stroke-width:2}
+.sugg{list-style:none;margin:6px 0 0;padding:0;border:1.5px solid var(--pline);border-radius:10px;overflow:hidden;background:#fbf5e6;color:var(--pink);box-shadow:0 8px 20px #0007;position:relative;z-index:2}
 .sugg:empty{display:none}
-.sugg button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;min-height:46px;padding:10px 14px;font-size:16px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.sugg button{width:100%;text-align:left;border:0;border-bottom:1px solid #e3d5b6;background:transparent;min-height:46px;padding:10px 14px;font-size:16px;cursor:pointer;display:flex;gap:8px;align-items:center;color:var(--pink)}
 .sugg li:last-child button{border-bottom:0}
-.sugg button:active,.sugg button:focus-visible{background:var(--card2)}
-.sugg .ask{font-weight:600;color:var(--acc)}
-.sugg .msg{padding:12px 14px;color:var(--mute);font-size:14px}
-.cardhd{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
-.cardhd b{font-size:18px}
-.cost{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
-.type{font-size:13px;color:var(--mute);margin-top:1px}
-.x{margin-left:auto;min-height:36px;min-width:36px;border-radius:10px;border:0;background:var(--card2);cursor:pointer;font-size:18px;line-height:1}
-.opts{display:grid;gap:6px;margin-top:10px}
-.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;min-height:46px;cursor:pointer;font-size:15px;width:100%}
-.opt i{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);margin-top:1px}
-.opt[aria-pressed=true]{border-color:var(--acc)}
-.opt[aria-pressed=true] i{border:6px solid var(--acc)}
+.sugg button:active,.sugg button:focus-visible{background:#efe2c2}
+.sugg .ask{font-weight:700;color:#7a2440}
+.sugg .msg{padding:12px 14px;color:var(--pmute);font-size:14px}
+.sugg .kind{font-size:12px;font-weight:600;color:var(--pmute);margin-left:auto;flex:none}
+.x{min-height:34px;min-width:34px;border-radius:50%;border:0;background:#00000018;cursor:pointer;font-size:18px;line-height:1;color:var(--pink)}
+.opts{display:grid;gap:6px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1.5px solid var(--pline);background:#fbf5e6;color:var(--pink);border-radius:10px;padding:10px 12px;min-height:46px;cursor:pointer;font-size:15px;width:100%}
+.opt i{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid #b99a62;margin-top:1px}
+.opt[aria-pressed=true]{border-color:#7a2440;background:#fff8ea}
+.opt[aria-pressed=true] i{border:6px solid #7a2440}
 .opt span{flex:1}
-.opt em{font-style:normal;font-size:12px;font-weight:600;color:var(--mute);display:block}
-.seg{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;margin-top:10px}
-.seg button{border:0;background:var(--bg);min-height:42px;font-weight:600;cursor:pointer;font-size:15px}
-.seg button[aria-pressed=true]{background:var(--wine);color:#fff}
+.opt em{font-style:normal;font-size:12px;font-weight:600;color:var(--pmute);display:block}
+.single{margin:0;font-size:15px;font-style:italic}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid #b99a62;border-radius:10px;overflow:hidden;margin-top:10px}
+.seg button{border:0;background:#fbf5e6;color:var(--pink);min-height:42px;font-weight:600;cursor:pointer;font-size:15px}
+.seg button[aria-pressed=true]{background:radial-gradient(circle at 50% 0%,#8a2c48,#4a1325);color:#f6e2a8}
 .tgt{margin-top:8px}
-.tinfo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--mute)}
+.tinfo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--pmute)}
 .tinfo .seg{margin:0;flex:1;min-width:190px}
 .tinfo .seg button{min-height:36px;font-size:14px}
-.sugg .kind{font-size:12px;font-weight:600;color:var(--mute);margin-left:auto;flex:none}
-details.board{margin-top:14px;border-radius:14px;background:var(--card);padding:0 14px}
-details.board summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+details.board{margin-top:14px;border-radius:14px;padding:0 14px;border:1.5px solid #a57d3e88;background:#1a141899}
+details.board summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer;font-family:Cinzel,Georgia,serif;color:var(--goldA)}
 details.board[open]{padding-bottom:14px}
-.dock{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:10px max(16px,var(--sr)) calc(var(--sb) + 10px) max(16px,var(--sl));border-top:1px solid var(--line);background:var(--bg)}
+.dock{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:10px max(14px,var(--sr)) calc(var(--sb) + 10px) max(14px,var(--sl));border-top:1.5px solid var(--goldB);background:linear-gradient(#1a1317,#110d10)}
 
 /* results */
-.res{margin-top:18px;border-top:3px solid var(--ink);padding-top:14px}
-.head{font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(24px,6.4vw,32px);line-height:1.12;font-weight:700;margin:8px 0 0}
-.chip{display:inline-block;font-size:13px;font-weight:600;border-radius:99px;padding:3px 10px;background:var(--card2)}
-.chip.high{background:var(--acc);color:#fff}.chip.low{background:var(--warn);color:#fff}
+.res{--fill:linear-gradient(160deg,#2a1d22,#191216);margin-top:18px;padding:14px}
+.head{font:700 clamp(20px,5.4vw,26px)/1.2 Cinzel,Georgia,serif;margin:10px 0 0;color:#f6e7c4}
+.chip{display:inline-block;font-size:13px;font-weight:700;border-radius:99px;padding:3px 10px;background:#ffffff1a;color:var(--ink)}
+.chip.high{background:var(--goldedge);color:#251705}.chip.low{background:var(--warn);color:#2a0d05}
 .rrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .rrow .btn{min-height:38px;padding:4px 12px;font-size:14px}
 ol.flow{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
-ol.flow li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;background:var(--card);border-radius:14px;padding:10px 12px}
+ol.flow li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px}
 ol.flow .num{width:30px;height:30px;font-size:15px}
-ol.flow b{display:block;font-size:15px}
+ol.flow b{display:block;font:700 15px/1.3 Cinzel,Georgia,serif}
 ol.flow p{margin:2px 0 0;font-size:15px}
-.end{margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--wine);color:#fff}
-.end b{display:block;font-size:13px;opacity:.85;font-weight:600}
+.end{margin-top:10px;padding:12px 14px;border-radius:12px;background:radial-gradient(circle at 20% 0%,#8a2c48,#4a1325);color:#fbefd8;box-shadow:inset 0 0 0 1.5px var(--gold)}
+.end b{display:block;font:700 12px/1.4 Cinzel,Georgia,serif;color:var(--goldA)}
 .crs{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
-.crs span{font-size:13px;font-weight:600;color:var(--acc);border:1.5px solid var(--line);border-radius:99px;padding:2px 10px}
-.answer{font-size:17px;margin:10px 0 0}
-.answer p{margin:0 0 10px}
-ul.pts{margin:6px 0 0;padding-left:20px}
+.crs span{font-size:13px;font-weight:600;color:var(--goldA);border:1.5px solid var(--goldB);border-radius:99px;padding:2px 10px}
+.answer{font-size:17px;margin:10px 0 0;padding:12px 14px}
+.answer p{margin:0}
+ul.pts{margin:10px 0 0;padding-left:20px}
 .err{color:var(--warn);font-weight:600}
-.wait{display:flex;gap:10px;align-items:center;padding:16px 0;color:var(--mute)}
-.spin{width:20px;height:20px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r 1s linear infinite;flex:none}
-@keyframes r{to{transform:rotate(1turn)}}
+.wait{display:flex;gap:12px;align-items:center;padding:16px;color:var(--mute)}
+.spin{width:22px;height:22px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 32%,#fff,#bfe4ff 35%,#3d8bff);box-shadow:0 0 14px 3px #7fb8ffaa;animation:orb 1.3s ease-in-out infinite}
+@keyframes orb{50%{transform:scale(.8);box-shadow:0 0 6px 1px #7fb8ff66}}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
-.oracle{white-space:pre-wrap;font-size:15px;margin:10px 0 0;padding:12px;border-radius:12px;background:var(--bg)}
-.lookup{background:var(--card);border-radius:16px;padding:14px;margin-top:14px}
-.rulings{margin:10px 0 0;padding-left:18px;font-size:14px}
+.lookup{--fill:var(--fc,linear-gradient(160deg,#3a3238,#1d181c));padding:8px;margin-top:14px}
+.oracle{white-space:pre-wrap;font-size:15px;margin:6px 0 0;padding:12px}
+.lookup .rbox{margin-top:6px;padding:12px}
+.rulings{margin:6px 0 0;padding-left:18px;font-size:14px}
 .rulings li{margin-bottom:6px}
 .recent{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
-.recent button{width:100%;text-align:left;border:0;background:var(--card);border-radius:12px;padding:12px 14px;min-height:46px;cursor:pointer;font-size:15px}
-h3.sec{font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:600;color:var(--mute);margin-top:20px}
-.keycard{background:var(--card);border-radius:16px;padding:14px;margin-bottom:14px}
-.keycard h3{font-size:22px;margin-bottom:4px}
+.recent button{width:100%;text-align:left;border:1.5px solid #a57d3e66;background:#1d161a;color:var(--ink);border-radius:12px;padding:12px 14px;min-height:46px;cursor:pointer;font-size:15px}
+h3.sec{font:700 13px/1.4 Cinzel,Georgia,serif;color:var(--gold);margin-top:22px}
+.lookup h3.sec{color:var(--pink);margin:0}
+.keycard{--fill:linear-gradient(180deg,#f4ead2,#e9dbb9);color:var(--pink);padding:14px;margin-bottom:14px}
+.keycard h3{font-size:19px;margin-bottom:6px}
+.keycard .btn:not(.pri){background:#fbf5e6;color:var(--pink);border-color:#b99a62}
 
-.toast{position:fixed;left:50%;bottom:calc(var(--sb) + 84px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;font-weight:600;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:calc(var(--sb) + 84px);transform:translateX(-50%);background:#1d1619;color:var(--goldA);border:1.5px solid var(--goldB);padding:10px 16px;border-radius:99px;font-size:14px;font-weight:600;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;box-shadow:0 8px 20px #000a}
 .toast.on{opacity:1}
 .toast button{pointer-events:auto;min-height:30px;padding:2px 10px;margin-left:8px;background:transparent;color:inherit;border:1.5px solid currentColor;border-radius:99px;font-size:14px;font-weight:600}
 </style>
@@ -152,32 +179,27 @@ h3.sec{font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:600;col
 <!-- HOME -->
 <section class="screen" id="home" aria-label="Home">
   <header class="bar">
-    <img src="icons/wiz-icon-192.png" alt="" width="38" height="38" style="border-radius:10px;flex:none;margin-left:4px"><h1>Stack Judge</h1>
+    <img class="crest" src="icons/wiz-icon-192.png" alt="" width="40" height="40"><h1>Stack Judge</h1>
     <a class="iconbtn" href="#settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></a>
   </header>
   <a class="keynote" id="keynote" href="#settings" hidden>One-time setup: add your API key</a>
   <div class="split">
     <a class="half h-stack" href="#stack">
-      <svg class="art" viewBox="0 0 220 200" aria-hidden="true">
-        <g transform="rotate(-16 150 120)"><rect x="96" y="30" width="96" height="134" rx="10" fill="#ffffff22"/></g>
-        <g transform="rotate(-6 150 120)"><rect x="100" y="28" width="96" height="134" rx="10" fill="#ffffff44"/></g>
-        <g transform="rotate(5 150 120)"><rect x="106" y="24" width="96" height="134" rx="10" fill="#fbf6f8"/>
-          <rect x="116" y="36" width="76" height="50" rx="6" fill="#2557e8"/><rect x="116" y="96" width="76" height="7" rx="3.5" fill="#cdbfc6"/>
-          <rect x="116" y="110" width="58" height="7" rx="3.5" fill="#cdbfc6"/><rect x="116" y="124" width="68" height="7" rx="3.5" fill="#cdbfc6"/></g>
-      </svg>
-      <h2>The stack</h2>
-      <p>Line up to three cards or abilities and see how they resolve.</p>
-      <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span>
+      <div class="plate"><h2>The stack</h2><span class="cost"><span class="pip p-R">R</span><span class="pip p-U">U</span></span></div>
+      <div class="art"><svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs><radialGradient id="hs" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#8a2c48"/><stop offset="1" stop-color="#22060f"/></radialGradient>
+        <radialGradient id="hg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#f3dc9e" stop-opacity=".55"/><stop offset="1" stop-color="#f3dc9e" stop-opacity="0"/></radialGradient></defs>
+        <rect width="300" height="200" fill="url(#hs)"/><ellipse cx="150" cy="104" rx="120" ry="80" fill="url(#hg)"/>
+        <g transform="rotate(-18 150 190)"><rect x="104" y="40" width="92" height="128" rx="8" fill="#b8402f" stroke="#e9c97f" stroke-width="3"/><rect x="112" y="50" width="76" height="12" rx="3" fill="#f2e6c8"/><rect x="112" y="68" width="76" height="46" rx="3" fill="#6c1c14"/><rect x="112" y="120" width="76" height="40" rx="3" fill="#efe3c6"/></g>
+        <g transform="rotate(0 150 190)"><rect x="104" y="34" width="92" height="128" rx="8" fill="#2f6bb8" stroke="#e9c97f" stroke-width="3"/><rect x="112" y="44" width="76" height="12" rx="3" fill="#f2e6c8"/><rect x="112" y="62" width="76" height="46" rx="3" fill="#173a73"/><rect x="112" y="114" width="76" height="40" rx="3" fill="#efe3c6"/></g>
+        <g transform="rotate(18 150 190)"><rect x="104" y="40" width="92" height="128" rx="8" fill="#d3ad55" stroke="#f6e2a8" stroke-width="3"/><rect x="112" y="50" width="76" height="12" rx="3" fill="#f2e6c8"/><rect x="112" y="68" width="76" height="46" rx="3" fill="#8a6526"/><rect x="112" y="120" width="76" height="40" rx="3" fill="#efe3c6"/></g>
+      </svg></div>
+      <div class="tb"><span class="txt">Line up to three cards or abilities and see how they resolve.</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
     </a>
     <a class="half h-ask" href="#ask">
-      <svg class="art" viewBox="0 0 220 200" aria-hidden="true">
-        <circle cx="140" cy="86" r="50" fill="none" stroke="#ffffff55" stroke-width="14"/>
-        <path d="M176 122l34 34" stroke="#ffffff55" stroke-width="16" stroke-linecap="round"/>
-        <text x="140" y="104" text-anchor="middle" font-family="Georgia,serif" font-size="54" font-weight="700" fill="#ffffffaa">?</text>
-      </svg>
-      <h2>General question</h2>
-      <p>Ask any rules question or look up a card.</p>
-      <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span>
+      <div class="plate"><h2>General question</h2><span class="cost"><span class="pip p-U">U</span><span class="pip p-W">W</span></span></div>
+      <div class="art"><img src="icons/wiz-icon-512.png" alt=""></div>
+      <div class="tb"><span class="txt">Ask the wizard any rules question, or look up a card.</span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
     </a>
   </div>
 </section>
@@ -322,6 +344,7 @@ async function getCard(name) {
     name: String(d.name), id: String(d.id || ''),
     cost: faces.map(f => String(f.mana_cost || '')).filter(Boolean).join(' // '),
     type: String(d.type_line || faces.map(f => f.type_line).join(' // ')),
+    colors: [...new Set([...arr(d.colors), ...faces.flatMap(f => arr(f.colors))].map(String))],
     faces: faces.map(f => ({name: String(f.name || d.name), type: String(f.type_line || ''), text: String(f.oracle_text || ''),
       pt: f.power != null ? `${f.power}/${f.toughness}` : (f.loyalty != null ? 'Loyalty ' + f.loyalty : '')}))
   };
@@ -349,6 +372,28 @@ function stackOptions(c) {
   return opts;
 }
 
+/* ---------- mana symbols and frame colors ---------- */
+const PIPC = {W: '#f5edcc', U: '#9cc9ee', B: '#b9aeb6', R: '#f2a387', G: '#a2d4a9', C: '#cfc8c2'};
+function pips(text) {
+  return String(text ?? '').split(/(\{[^}]{1,6}\})/).map(t => {
+    const m = /^\{([^}]+)\}$/.exec(t); if (!m) return esc(t);
+    const x = m[1].toUpperCase(), parts = x.split('/');
+    if (parts.length === 2 && PIPC[parts[0]] && (PIPC[parts[1]] || parts[1] === 'P')) {
+      const a = PIPC[parts[0]], b = PIPC[parts[1]] || a;
+      return `<span class="pip p-h" style="--hyb:linear-gradient(135deg,${a} 50%,${b} 50%)" title="${esc(x)}">${parts[1] === 'P' ? esc(parts[0]) : ''}</span>`;
+    }
+    const cls = /^[WUBRGCS]$/.test(x) ? 'p-' + x : '';
+    const label = x === 'T' ? '⟳' : x === 'Q' ? '⟲' : x;
+    return `<span class="pip ${cls}" title="${esc(x)}">${esc(label)}</span>`;
+  }).join('');
+}
+function frameClass(c) {
+  const col = arr(c?.colors);
+  if (col.length > 1) return 'c-M';
+  if (col.length === 1 && /^[WUBRG]$/.test(col[0])) return 'c-' + col[0];
+  return /\bLand\b/.test(c?.type || '') ? 'c-L' : 'c-C';
+}
+
 /* ---------- stack screen ---------- */
 const ORD = ['first', 'second', 'third'];
 const filled = () => S.slots.map((s, i) => s ? i : -1).filter(i => i >= 0);
@@ -363,19 +408,21 @@ function renderSlots() {
         <input type="search" class="sin" id="sin${i}" enterkeyhint="search" autocomplete="off" autocorrect="off" placeholder="Search a card" aria-label="Box ${i + 1}: search a card"></div>
       <ul class="sugg" id="sug${i}"></ul></div>`;
     const opts = arr(s.options), pos = f.length - f.indexOf(i);
-    return `<div class="slot filled ${i === topIdx && f.length > 1 ? 'top' : ''}" data-i="${i}">
+    return `<div class="slot filled ${frameClass(s)} ${i === topIdx && f.length > 1 ? 'top' : ''}" data-i="${i}">
       <div class="sh"><span class="num">${i + 1}</span><b>${played}</b><span class="tag">Resolves ${ORD[pos - 1]}</span></div>
-      <div class="cardhd"><b>${esc(s.name)}</b><span class="cost">${esc(s.cost)}</span><button type="button" class="x" data-a="clr" aria-label="Remove ${esc(s.name)} from box ${i + 1}">×</button></div>
-      <div class="type">${esc(s.type)}</div>
+      <div class="plate"><b>${esc(s.name)}</b><span class="cost">${pips(s.cost)}</span><button type="button" class="x" data-a="clr" aria-label="Remove ${esc(s.name)} from box ${i + 1}">×</button></div>
+      <div class="typeline">${esc(s.type)}</div>
+      <div class="tb">
       ${opts.length > 1 ? `<div class="opts" role="group" aria-label="What went on the stack">${opts.map((o, k) =>
-        `<button type="button" class="opt" data-a="opt" data-k="${k}" aria-pressed="${s.choice === k}"><i></i><span><em>${esc(o.kind)}</em>${esc(o.label)}</span></button>`).join('')}</div>`
-        : `<p class="small" style="margin:8px 0 0">${opts.length ? esc(opts[0].kind === 'Cast' ? 'Cast as a spell' : opts[0].kind + ': ' + opts[0].label) : 'This card has nothing that uses the stack'}</p>`}
+        `<button type="button" class="opt" data-a="opt" data-k="${k}" aria-pressed="${s.choice === k}"><i></i><span><em>${esc(o.kind)}</em>${pips(o.label)}</span></button>`).join('')}</div>`
+        : `<p class="single">${opts.length ? (opts[0].kind === 'Cast' ? 'Cast as a spell' : esc(opts[0].kind) + ': ' + pips(opts[0].label)) : 'This card has nothing that uses the stack'}</p>`}
       <div class="seg" role="group" aria-label="Who played it"><button type="button" data-a="ctrl" data-v="You" aria-pressed="${s.ctrl === 'You'}">You</button><button type="button" data-a="ctrl" data-v="Opponent" aria-pressed="${s.ctrl === 'Opponent'}">Opponent</button></div>
       <div class="srch tgt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>
         <input type="search" class="tin" id="tin${i}" value="${esc(s.note)}" enterkeyhint="done" autocomplete="off" autocorrect="off" placeholder="Target: card, player or spell (optional)" aria-label="Box ${i + 1} target"></div>
       <ul class="sugg" id="tsug${i}"></ul>
       ${s.tcard ? `<div class="tinfo"><span>${esc(s.tcard.type)}${s.tcard.pt ? ' · ' + esc(s.tcard.pt) : ''}</span>${/Instant|Sorcery/.test(s.tcard.type) ? '' :
         `<div class="seg" role="group" aria-label="Who controls ${esc(s.tcard.name)}"><button type="button" data-a="whose" data-v="You" aria-pressed="${s.twhose === 'You'}">Mine</button><button type="button" data-a="whose" data-v="Opponent" aria-pressed="${s.twhose === 'Opponent'}">Opponent's</button></div>`}</div>` : ''}
+      </div>
     </div>`;
   }).join('');
   $('resolve').disabled = !f.length;
@@ -450,7 +497,7 @@ $('slots').addEventListener('click', async e => {
     try {
       const c = await getCard(pick.dataset.pick);
       const prev = S.slots.slice(0, i).reverse().find(Boolean);
-      S.slots[i] = {name: c.name, cost: c.cost, type: c.type, faces: c.faces, options: stackOptions(c), choice: 0,
+      S.slots[i] = {name: c.name, cost: c.cost, type: c.type, colors: c.colors, faces: c.faces, options: stackOptions(c), choice: 0,
         ctrl: prev ? (prev.ctrl === 'You' ? 'Opponent' : 'You') : 'You', note: ''};
       save(); clearResult(); renderSlots();
       const next = S.slots.findIndex((s, k) => !s && k > i);
@@ -571,7 +618,7 @@ function renderStackResult(r, box) {
   box.innerHTML = `<div class="res">
     <div class="rrow"><span class="chip ${conf(r.confidence)}">${esc(conf(r.confidence))} confidence</span><button type="button" class="btn" data-copy>Copy</button></div>
     <p class="head">${esc(r.headline)}</p>
-    <ol class="flow">${steps.map(s => `<li><span class="num">${esc(s.box)}</span><div><b>${esc(s.card)}</b><p>${esc(s.result)}</p></div></li>`).join('')}</ol>
+    <ol class="flow">${steps.map(s => `<li class="parch"><span class="num">${esc(s.box)}</span><div><b>${esc(s.card)}</b><p>${esc(s.result)}</p></div></li>`).join('')}</ol>
     ${r.end_state ? `<div class="end"><b>End result</b>${esc(r.end_state)}</div>` : ''}
     ${arr(r.rules).length ? `<div class="crs">${arr(r.rules).map(x => `<span>CR ${esc(x)}</span>`).join('')}</div>` : ''}
     ${r.note ? `<p class="small" style="margin:10px 0 0">${esc(r.note)}</p>` : ''}
@@ -638,7 +685,7 @@ function renderAnswer(q, r) {
   box.innerHTML = `<div class="res">
     <div class="rrow"><span class="chip ${conf(r.confidence)}">${esc(conf(r.confidence))} confidence</span><button type="button" class="btn" data-copy>Copy</button></div>
     <p class="small" style="margin:10px 0 0">${esc(q)}</p>
-    <div class="answer"><p>${esc(r.answer)}</p></div>
+    <div class="answer parch"><p>${esc(r.answer)}</p></div>
     ${pts.length ? `<ul class="pts">${pts.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
     ${arr(r.rules).length ? `<div class="crs">${arr(r.rules).map(x => `<span>CR ${esc(x)}</span>`).join('')}</div>` : ''}
     <button type="button" class="btn" data-new style="width:100%;margin-top:16px">Ask another question</button>
@@ -657,12 +704,12 @@ async function lookup(name) {
     const c = await getCard(name);
     let rulings = [];
     try { const d = await sfJSON('/cards/' + encodeURIComponent(c.id) + '/rulings'); rulings = arr(d?.data).slice(-6).reverse(); } catch {}
-    box.innerHTML = `<div class="lookup">
-      <div class="cardhd"><b>${esc(c.name)}</b><span class="cost">${esc(c.cost)}</span></div>
-      <div class="type">${esc(c.type)}</div>
-      ${c.faces.map(f => `<div class="oracle">${c.faces.length > 1 ? `<b>${esc(f.name)}</b>\n` : ''}${esc(f.text)}${f.pt ? '\n' + esc(f.pt) : ''}</div>`).join('')}
-      ${rulings.length ? `<h3 class="sec" style="margin-top:14px">Official rulings</h3><ul class="rulings">${rulings.map(x => `<li>${esc(x.comment)} <span class="small">(${esc(x.published_at)})</span></li>`).join('')}</ul>` : ''}
-      <form data-cq style="margin-top:14px"><label class="l" for="cq" style="margin-top:0">Ask about this card</label>
+    box.innerHTML = `<div class="lookup ${frameClass(c)}">
+      <div class="plate"><b>${esc(c.name)}</b><span class="cost">${pips(c.cost)}</span></div>
+      <div class="typeline">${esc(c.type)}</div>
+      ${c.faces.map(f => `<div class="oracle parch">${c.faces.length > 1 ? `<b>${esc(f.name)}</b>\n` : ''}${pips(f.text)}${f.pt ? '\n' + esc(f.pt) : ''}</div>`).join('')}
+      ${rulings.length ? `<div class="rbox parch"><h3 class="sec">Official rulings</h3><ul class="rulings">${rulings.map(x => `<li>${esc(x.comment)} <span class="small">(${esc(x.published_at)})</span></li>`).join('')}</ul></div>` : ''}
+      <form data-cq class="rbox parch"><label class="l" for="cq" style="margin-top:0">Ask about this card</label>
         <input type="text" id="cq" enterkeyhint="send" placeholder="Does this trigger if…">
         <button class="btn pri" type="submit" style="width:100%;margin-top:10px">Ask</button></form>
       <button type="button" class="btn" data-new style="width:100%;margin-top:8px">New search</button>
